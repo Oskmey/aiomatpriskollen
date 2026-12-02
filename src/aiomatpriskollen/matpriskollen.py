@@ -1,5 +1,4 @@
 import asyncio
-from typing import Any
 
 from aiohttp import ClientError, ClientResponseError, ClientSession
 from mashumaro.codecs.orjson import ORJSONDecoder
@@ -11,10 +10,9 @@ from .exceptions import (
     MatpriskollenLocationNotFoundError,
     MatpriskollenResponseError,
 )
-from .models import Location, Offer, Store
+from .models import Location, Offer, OffersResponse, Store
 
 STORES_DECODER = ORJSONDecoder(list[Store])
-OFFERS_DECODER = ORJSONDecoder(dict[str, Any])
 # Matpriskollen answers an unknown postal code with HTTP 200 and this fixed point
 UNKNOWN_POSTAL_CODE_LOCATION = (60.128161, 18.643501)
 
@@ -80,8 +78,7 @@ class Matpriskollen:
         response_text = await self._request(f"api/v1/stores/{store_id}/offers")
 
         try:
-            data = OFFERS_DECODER.decode(response_text)
-            return [Offer.from_dict(offer) for offer in data["offers"]]
+            return OffersResponse.from_json(response_text).offers
         except (ValueError, TypeError, LookupError, AttributeError) as err:
             raise MatpriskollenResponseError("Invalid offers response") from err
 
