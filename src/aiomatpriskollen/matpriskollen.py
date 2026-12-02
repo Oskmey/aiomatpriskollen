@@ -8,6 +8,7 @@ from yarl import URL
 from .exceptions import (
     MatpriskollenConnectionError,
     MatpriskollenError,
+    MatpriskollenLocationNotFoundError,
     MatpriskollenResponseError,
 )
 from .models import Location, Offer, Store
@@ -55,7 +56,11 @@ class Matpriskollen:
             raise ValueError(f"Invalid postnummer: {postal_code!r}, expected 5 digits")
         # params is for api/geo/postal-code?postalCode=XXXXX
         response_text = await self._request("api/geo/postal-code", {"postalCode": postal_code})
-        location = Location.from_json(response_text)
+
+        try:
+            location = Location.from_json(response_text)
+        except (ValueError, TypeError, LookupError) as err:
+            raise MatpriskollenResponseError("Invalid postal code response") from err
         return await self.get_stores_near(location.lat, location.lon)
 
     # async def get_stores_from_city(self, city: str) -> str:
