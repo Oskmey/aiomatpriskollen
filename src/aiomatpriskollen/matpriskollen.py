@@ -7,6 +7,7 @@ from yarl import URL
 from .exceptions import (
     MatpriskollenConnectionError,
     MatpriskollenError,
+    MatpriskollenInvalidPostalCodeError,
     MatpriskollenLocationNotFoundError,
     MatpriskollenResponseError,
 )
@@ -59,7 +60,7 @@ class Matpriskollen:
     async def get_stores_from_postal_code(self, postal_code: str) -> list[Store]:
         postal_code = "".join(postal_code.split())  # Remove all space even trailing
         if len(postal_code) != 5 or not postal_code.isdigit():
-            raise ValueError(f"Invalid postnummer: {postal_code!r}, expected 5 digits")
+            raise MatpriskollenInvalidPostalCodeError(f"Invalid postnummer: {postal_code!r}, expected 5 digits")
         # params is for api/geo/postal-code?postalCode=XXXXX
         response_text = await self._request("api/geo/postal-code", {"postalCode": postal_code})
 
