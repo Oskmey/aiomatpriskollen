@@ -20,6 +20,7 @@ from aiomatpriskollen import (
     MatpriskollenConnectionError,
     MatpriskollenError,
     MatpriskollenLocationNotFoundError,
+    MatpriskollenInvalidPostalCodeError,
     MatpriskollenResponseError,
 )
 
@@ -251,6 +252,6 @@ async def test_invalid_postal_code_format() -> None:
     """A malformed postal code is rejected before any request is made."""
     client, session = _client({})
 
-    with pytest.raises(ValueError, match="expected 5 digits"):
+    with pytest.raises(MatpriskollenInvalidPostalCodeError, match="expected 5 digits"):
         await client.get_stores_from_postal_code("4131")
     assert session.requests == []

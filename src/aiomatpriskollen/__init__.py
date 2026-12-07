@@ -2,6 +2,7 @@
 from .exceptions import (
     MatpriskollenConnectionError,
     MatpriskollenError,
+    MatpriskollenInvalidPostalCodeError,
     MatpriskollenLocationNotFoundError,
     MatpriskollenResponseError,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "Matpriskollen",
     "MatpriskollenConnectionError",
     "MatpriskollenError",
+    "MatpriskollenInvalidPostalCodeError",
     "MatpriskollenLocationNotFoundError",
     "MatpriskollenResponseError",
     "Offer",
