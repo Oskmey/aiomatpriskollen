@@ -1,6 +1,6 @@
 [project]
 name = "aiomatpriskollen"
-version = "0.0.0"
+version = "0.1.0"
 description = "Asynchronous Python client for Matpriskollen."
 authors = [
     {name = "Oskmey"}
@@ -18,3 +18,7 @@ readme="README.md"
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

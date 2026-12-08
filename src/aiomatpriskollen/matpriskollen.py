@@ -1,5 +1,4 @@
 import asyncio
-from typing import Any
 
 from aiohttp import ClientError, ClientResponseError, ClientSession
 from mashumaro.codecs.orjson import ORJSONDecoder
@@ -8,12 +7,21 @@ from yarl import URL
 from .exceptions import (
     MatpriskollenConnectionError,
     MatpriskollenError,
+    MatpriskollenInvalidPostalCodeError,
+    MatpriskollenLocationNotFoundError,
     MatpriskollenResponseError,
 )
-from .models import Location, Offer, Store
+from .models import Location, Offer, OffersResponse, Store
 
 STORES_DECODER = ORJSONDecoder(list[Store])
-OFFERS_DECODER = ORJSONDecoder(dict[str, Any])
+# Matpriskollen answers an unknown postal code with HTTP 200 and this fixed point
+UNKNOWN_POSTAL_CODE_LOCATION = (60.128161, 18.643501)
+
+
+def _is_unknown_postal_code_location(location: Location) -> bool:
+    """Return whether the location is the fallback point for unknown postal codes."""
+    # The API sends the latitude as 60.12816100000001, so compare rounded values.
+    return (round(location.lat, 6), round(location.lon, 6)) == UNKNOWN_POSTAL_CODE_LOCATION
 
 
 class Matpriskollen:
@@ -52,10 +60,16 @@ class Matpriskollen:
     async def get_stores_from_postal_code(self, postal_code: str) -> list[Store]:
         postal_code = "".join(postal_code.split())  # Remove all space even trailing
         if len(postal_code) != 5 or not postal_code.isdigit():
-            raise ValueError(f"Invalid postnummer: {postal_code!r}, expected 5 digits")
+            raise MatpriskollenInvalidPostalCodeError(f"Invalid postnummer: {postal_code!r}, expected 5 digits")
         # params is for api/geo/postal-code?postalCode=XXXXX
         response_text = await self._request("api/geo/postal-code", {"postalCode": postal_code})
-        location = Location.from_json(response_text)
+
+        try:
+            location = Location.from_json(response_text)
+        except (ValueError, TypeError, LookupError) as err:
+            raise MatpriskollenResponseError("Invalid postal code response") from err
+        if _is_unknown_postal_code_location(location):
+            raise MatpriskollenLocationNotFoundError(f"Unknown postal code {postal_code}")
         return await self.get_stores_near(location.lat, location.lon)
 
     # async def get_stores_from_city(self, city: str) -> str:
@@ -65,8 +79,7 @@ class Matpriskollen:
         response_text = await self._request(f"api/v1/stores/{store_id}/offers")
 
         try:
-            data = OFFERS_DECODER.decode(response_text)
-            return [Offer.from_dict(offer) for offer in data["offers"]]
+            return OffersResponse.from_json(response_text).offers
         except (ValueError, TypeError, LookupError, AttributeError) as err:
             raise MatpriskollenResponseError("Invalid offers response") from err
 

@@ -8,15 +8,22 @@ from mashumaro.mixins.orjson import DataClassORJSONMixin
 
 
 
+def _text(value):
+    # Custom deserializers bypass mashumaro's type handling, so check here.
+    if not isinstance(value, str):
+        raise ValueError(f"Expected a string, got {value!r}")
+    return value
+
 def _product_name(product):
-    return product["name"]
+    return _text(product["name"])
 
 def _brand(product):
-    return product["brand"]  # null for roughly 1 in 8 offers
+    brand = product["brand"]  # null for roughly 1 in 8 offers
+    return None if brand is None else _text(brand)
 
 def _category(product):
     categories = product["categories"]
-    return categories[0]["name"] if categories else None
+    return _text(categories[0]["name"]) if categories else None
 
 def _date(date):
     return datetime.fromtimestamp(date, tz=timezone.utc)
@@ -30,7 +37,7 @@ class Store(DataClassORJSONMixin):
     offer_count: int = field(metadata=field_options(alias="offerCount"))
     latitude: float = field(metadata=field_options(alias="lat"))
     longitude: float = field(metadata=field_options(alias="lon"))
-    distance: float = field(metadata=field_options(alias="dist", deserialize=float))  # km from the searched point
+    distance: float = field(metadata=field_options(alias="dist"))  # km from the searched point
 
 
 @dataclass
@@ -52,3 +59,8 @@ class Offer(DataClassORJSONMixin):
     category: str | None = field(metadata=field_options(alias="product", deserialize=_category))
     valid_from: datetime | None = field(metadata=field_options(alias="validFrom", deserialize=_date))
     valid_to: datetime | None = field(metadata=field_options(alias="validTo", deserialize=_date))
+
+
+@dataclass
+class OffersResponse(DataClassORJSONMixin):
+    offers: list[Offer]
